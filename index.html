@@ -364,8 +364,16 @@ async function fetchRanking(){
  catch{if(run!==state.runId||request!==rankingRequestId||state.mode!=='RESULT')return;setText($('rankingReadStatus'),'rankingLoadFailed');}
  finally{if(run===state.runId&&request===rankingRequestId)$('retryRankingBtn').disabled=false;}
 }
-function normalizeStatsResponse(data){const row=Array.isArray(data)?data[0]:data;return{players:Number(row?.players??row?.player_count??0),plays:Number(row?.plays??row?.total_play_count??0)}}async function fetchPlayStats(){if(!el.playStats)return;try{const data=await sbRpc('get_game_play_stats',{p_game_slug:GAME_SLUG});const stats=normalizeStatsResponse(data);setText(el.playStats,'stats',{players:stats.players,plays:stats.plays});}catch(e){console.warn('fetchPlayStats failed',e);setText(el.playStats,'statsUnknown');}}
-function wait(ms){return new Promise(r=>setTimeout(r,ms))}
+function normalizeStatsResponse(data){
+  const row=Array.isArray(data)?(data.length===1?data[0]:null):data;
+  const normalizeCount=value=>{
+    if(typeof value!=='number'&&(typeof value!=='string'||!/^[0-9]+$/.test(value)))throw new Error('Invalid play stats');
+    const count=Number(value);
+    if(!Number.isSafeInteger(count)||count<0)throw new Error('Invalid play stats');
+    return count;
+  };
+  return{players:normalizeCount(row?.players??row?.player_count),plays:normalizeCount(row?.plays??row?.total_play_count)};
+}async function fetchPlayStats(){if(!el.playStats)return;try{const data=await sbRpc('get_game_play_stats',{p_game_slug:GAME_SLUG});const stats=normalizeStatsResponse(data);setText(el.playStats,'stats',{players:stats.players,plays:stats.plays});}catch(e){console.warn('fetchPlayStats failed',e);setText(el.playStats,'statsUnknown');}}function wait(ms){return new Promise(r=>setTimeout(r,ms))}
 async function sbRpc(fn,args,timeoutMs=8000){const ctrl=new AbortController();const tid=setTimeout(()=>ctrl.abort(),timeoutMs);try{const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(args),signal:ctrl.signal});const text=await res.text();let json=null;try{json=text?JSON.parse(text):null}catch(_){json=text}if(!res.ok){console.warn('Supabase RPC failed',{fn,status:res.status,response:json});throw Object.assign(new Error(`${fn} ${res.status}`),{code:json?.code})}return json}finally{clearTimeout(tid)}}
 function renderRanking(rows){
  el.rankingList.replaceChildren();if(!rows.length){const li=document.createElement('li');setText(li,'noRecords');el.rankingList.appendChild(li);return;}
