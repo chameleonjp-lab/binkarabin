@@ -15,7 +15,7 @@ try{
   let prefix='Player';if(rankMode==='race'){raceCount++;prefix=raceCount===1?'Stale':'Fresh';await new Promise(r=>setTimeout(r,raceCount===1?200:10));}
   await route.fulfill({json:Array.from({length:35},(_,i)=>({rank_no:i<2?1:i+1,display_name:rankMode==='normal'?(i<2?'同名 <img>':`Player ${i}`):prefix,best_score:12345+i}))});
  });
- await page.goto(`http://127.0.0.1:${server.address().port}`);assert.equal(await page.locator('#homeScreen #playerName').count(),1);
+ await page.clock.install();await page.goto(`http://127.0.0.1:${server.address().port}`);assert.equal(await page.locator('#homeScreen #playerName').count(),1);
  await page.click('#soundToggle');assert.equal(await page.evaluate(()=>state.audio),null);await page.locator('#soundVolume').fill('0');await page.locator('#soundVolume').dispatchEvent('input');await page.reload();assert.equal(await page.evaluate(()=>soundEnabled),false);assert.equal(await page.evaluate(()=>soundVolume),0);
  for(const lang of Object.keys(catalogs)){
   await page.selectOption('#languageSelect',lang);assert.equal(await page.locator('#shareHomeBtn').textContent(),catalogs[lang].shareX);assert.equal(await page.locator('#nameDisclosure').textContent(),catalogs[lang].nameDisclosure);
@@ -24,7 +24,14 @@ try{
   await page.click('#shareHomeBtn');assert.ok((await page.locator('#commonShareText').inputValue()).includes('https://chameleonjp-lab.github.io/binkarabin/'));await page.click('#commonShareClose');
  }
  await page.setViewportSize({width:402,height:874});await page.selectOption('#languageSelect','en');
- async function begin(name){await page.fill('#playerName',name);await page.click('#startBtn');await page.evaluate(()=>{clearTimeout(state.countdownTimerId);state.mode='PLAYING';state.startTime=performance.now()-12345;state.elapsedMs=12345;setCountdownOverlay('');setStatus('sourcePrompt');});}
+ async function begin(name){
+  await page.fill('#playerName',name);await page.click('#startBtn');
+  assert.equal(await page.evaluate(()=>state.mode),'READY');
+  // Use the real countdown instead of manufacturing PLAYING with a possibly negative startTime.
+  await page.clock.runFor(3800);
+  await page.waitForFunction(()=>state.mode==='PLAYING'&&state.startTime>0);
+  await page.clock.fastForward(12345);
+ }
  async function solve(){
   await page.evaluate(()=>{
    // The shipped stage has four groups of four equal mixed bottles. Solve via real pour operations.
@@ -34,11 +41,11 @@ try{
     for(let level=0;level<3;level++){const target=state.bottles.findIndex(b=>b.length===0);for(const from of source)tryPour(from,target);}
     for(const from of source.slice(1))tryPour(from,source[0]);
    }
-  });await page.waitForFunction(()=>state.mode==='RESULT');await page.waitForFunction(()=>document.getElementById('rankingList').children.length===30);
+  });await page.waitForFunction(()=>state.mode==='RESULT'&&state.countStatus==='countRecorded');await page.waitForFunction(()=>document.getElementById('rankingList').children.length===30);
  }
  await begin('');const before=await page.evaluate(()=>({bottles:state.bottles,start:state.startTime,mode:state.mode,moves:state.moveCount,run:state.runId}));await page.evaluate(()=>window.gameI18n.setLanguage('vi'));assert.deepEqual(await page.evaluate(()=>({bottles:state.bottles,start:state.startTime,mode:state.mode,moves:state.moveCount,run:state.runId})),before);
  await solve();assert.equal(await page.evaluate(()=>state.moveCount),60);assert.equal(await page.evaluate(()=>checkClear()),true);assert.equal(submissions.length,0);assert.equal(telemetry.length,1);assert.equal(telemetry[0].p_display_name,'');assert.equal(await page.locator('#submitStatus').textContent(),catalogs.vi.guestResult);await page.click('#resultHomeBtn');
- await begin('   ');await page.click('#retireBtn');await page.waitForFunction(()=>state.mode==='RESULT');assert.equal(submissions.length,0);assert.equal(telemetry.at(-1).p_result_type,'retire');await page.click('#resultHomeBtn');
+ await begin('   ');await page.click('#retireBtn');await page.waitForFunction(()=>state.mode==='RESULT'&&state.countStatus==='countRecorded');assert.equal(submissions.length,0);assert.equal(telemetry.at(-1).p_result_type,'retire');await page.click('#resultHomeBtn');
  await page.fill('#playerName','名 <>&');await page.locator('#playerName').dispatchEvent('keydown',{key:'Enter',isComposing:true});assert.equal(await page.evaluate(()=>state.mode),'HOME');await begin('名 <>&');await page.evaluate(()=>document.getElementById('playerName').value='Later');await solve();await page.waitForFunction(()=>state.submitStatus==='failed');assert.equal(submissions.length,1);assert.equal(submissions[0].p_display_name,'名 <>&');
  const payload=submissions[0],time=await page.evaluate(()=>state.elapsedMs),moves=await page.evaluate(()=>state.moveCount);assert.equal(payload.p_score,Math.round(time));assert.equal(moves,60);const telemetryBefore=telemetry.length;
  await page.reload();await page.waitForFunction(()=>state.mode==='RESULT'&&state.submitStatus==='failed');await page.waitForTimeout(100);assert.deepEqual(submissions.at(-1),payload);assert.equal(telemetry.length,telemetryBefore,'reload must not duplicate separate non-idempotent telemetry');assert.equal(await page.evaluate(()=>state.elapsedMs),time);
