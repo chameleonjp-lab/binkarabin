@@ -20,6 +20,12 @@
     *{box-sizing:border-box;-webkit-tap-highlight-color:transparent} html,body{margin:0;min-height:100%;overflow-x:hidden;overscroll-behavior:none;touch-action:manipulation;background:linear-gradient(180deg,#10213f,#1a3a68 60%,#ffe0a6);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif} body{display:flex;justify-content:center} button,input{font:inherit} button{border:0;border-radius:999px;padding:.82rem 1.05rem;font-weight:800;color:#172033;background:var(--accent);box-shadow:0 6px 0 rgba(105,67,10,.28);cursor:pointer} button:active{transform:translateY(2px);box-shadow:0 3px 0 rgba(105,67,10,.28)} button.secondary{background:#eaf2ff} button.ghost{background:rgba(255,255,255,.6);box-shadow:none;border:1px solid var(--line)} button.danger{background:var(--danger);color:#fff} button:disabled{opacity:.45;cursor:not-allowed}.app{width:min(100%,430px);min-height:100svh;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);display:flex;flex-direction:column}.screen{display:none;flex:1;padding:14px 0}.screen.active{display:flex;flex-direction:column}#homeScreen.active,#ruleScreen.active,#nameScreen.active{justify-content:center}#homeScreen .card,#ruleScreen .card,#nameScreen .card{width:100%}.card{background:rgba(255,248,231,.96);border:1px solid rgba(255,255,255,.55);border-radius:24px;padding:18px;box-shadow:0 18px 38px rgba(0,0,0,.22)}h1,h2,p{margin-top:0}.title{font-size:clamp(2rem,10vw,3.1rem);line-height:1;text-align:center;margin:16px 0 8px;text-shadow:0 4px 0 rgba(0,0,0,.18);color:#fff}.subtitle{text-align:center;color:#f9ead0;font-weight:700}.actions{display:grid;gap:12px;margin-top:18px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.small{font-size:.86rem;color:var(--muted)}.pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;background:#fff;padding:.42rem .72rem;font-weight:800;color:#172033}.topbar{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;color:#fff}.topbar .pill{color:#172033;background:rgba(255,255,255,.96)}#gameScreen .topbar{position:sticky;top:calc(env(safe-area-inset-top) + 4px);z-index:10;background:rgba(16,33,63,.94);border-radius:18px;padding:8px 10px}.stats{display:flex;gap:6px;flex-wrap:wrap}.game-title{font-weight:900;font-size:1.15rem}#gameScreen,#canvasWrap,#gameCanvas{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#gameScreen.active{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom) + 120px)}.canvas-wrap{position:relative;margin:10px 0;background:rgba(255,255,255,.22);border-radius:20px;padding:8px;touch-action:pan-y;user-select:none}.countdown-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:5;font-size:clamp(3rem,18vw,5.5rem);font-weight:900;color:#fff;text-shadow:0 5px 18px rgba(0,0,0,.55),0 2px 0 rgba(0,0,0,.35)}.countdown-overlay.hidden{display:none}canvas{display:block;width:100%;height:auto;border-radius:16px;background:linear-gradient(180deg,#eef7ff,#fff8e7)}.status{min-height:2.6em;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}.bottom-panel{display:grid;gap:10px}.name-input{width:100%;border:2px solid var(--line);border-radius:14px;padding:14px;font-size:1.1rem}.ranking{display:grid;gap:8px;margin:12px 0;padding:0;list-style:none}.ranking li{display:grid;grid-template-columns:2.2rem 1fr auto;gap:8px;padding:9px 10px;border-radius:12px;background:#fff;border:1px solid var(--line);align-items:center}.notice{border-radius:14px;padding:10px;background:#fff3cd;color:#604400;font-weight:700}.hidden{display:none!important}a{color:#1f5fbf;font-weight:800}.shake{animation:shake .28s linear}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}.stats .pill{white-space:nowrap}#timeLabel{font-variant-numeric:tabular-nums}.spin{display:inline-block;width:1em;height:1em;border:2px solid rgba(96,112,137,.4);border-top-color:#1f5fbf;border-radius:50%;vertical-align:-.15em;margin-right:.45em;animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translate(-50%,12px);background:rgba(23,32,51,.94);color:#fff;padding:.7rem 1.1rem;border-radius:999px;font-weight:800;z-index:10000;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.32)}.toast.show{opacity:1;transform:translate(-50%,0)}
   .locale-control{align-self:flex-start;display:grid;gap:4px;max-width:100%;text-align:start;margin:0 0 8px}.locale-control select{min-height:44px;font:inherit;font-size:16px;max-width:100%}.name-home{margin:12px 0}.name-home label{display:block;margin-bottom:6px}.name-home p{margin:6px 0}.title{overflow-wrap:anywhere;line-height:1.15}.ranking li>span{overflow-wrap:anywhere;min-width:0}button{white-space:normal;overflow-wrap:anywhere;min-height:44px}#homeScreen.active,#ruleScreen.active{justify-content:flex-start}#soundVolume{min-height:44px;max-width:100%}.row label{min-width:0}.topbar .row{flex-wrap:wrap}
 .ranking li[data-i18n="noRecords"]{display:block}
+    .bottle-share-details{margin:12px 0 14px;padding:10px 12px;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:14px;color:#37506e}
+    .bottle-share-details summary{cursor:pointer;font-weight:750}
+    .bottle-share-details>p{font-size:.88rem;margin:9px 0}
+    .bottle-share-details>p:empty{display:none}
+    .bottle-share-details a{padding:4px 0;display:block}
+    .bottle-share-details[hidden],.bottle-share-details a[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -28,7 +34,7 @@
   <section id="ruleScreen" class="screen"><div class="card"><h2 data-i18n="rulesTitle">ルール説明</h2><p data-i18n="rule1">2回タップで、ビンの上にある同じ色の層を別のビンへ移します。</p><ul><li data-i18n="rule2">移し先は空、または一番上が同じ色のときだけ移せます。</li><li data-i18n="rule3">1本のビンは最大4層です。</li><li data-i18n="rule4">すべてのビンを空か同じ色だけにするとクリアです。</li><li data-i18n="rule5">リタイア時はランキング送信しません。</li></ul><div class="actions"><button id="ruleStartBtn" data-i18n="start">名前入力へ</button><button class="ghost" id="ruleBackBtn" data-i18n="home">ホームへ戻る</button></div></div></section>
 
   <section id="gameScreen" class="screen"><div class="topbar"><div><div class="game-title" data-i18n="gameTitle">🫙ビンカラビン</div><div class="stats"><span class="pill">⏱ <span id="timeLabel">0.000秒</span></span><span class="pill">👆 <span id="moveLabel">0手</span></span></div></div><div class="row"><button class="ghost" id="gameHomeBtn" data-i18n="home">ホームへ</button><button class="danger" id="retireBtn" data-i18n="retire">リタイア</button></div></div><div id="canvasWrap" class="canvas-wrap"><canvas id="gameCanvas" width="390" height="620"></canvas><div id="countdownOverlay" class="countdown-overlay hidden" aria-hidden="true"></div></div><div class="bottom-panel"><div id="gameStatus" class="status" role="status" aria-live="polite">移し元のビンをタップ</div><button class="secondary" id="undoBtn" data-i18n="undo">1手戻す</button></div></section>
-  <section id="resultScreen" class="screen"><div class="card"><h2 id="resultTitle">クリア！</h2><p><strong id="resultTime">0.000秒</strong> / <span id="resultMoves">0手</span></p><div id="submitStatus" class="notice" role="status"></div><div id="countStatus" class="small" role="status"></div><button id="retrySendBtn" data-i18n="retrySend" class="secondary hidden"></button><div id="rankingReadStatus" class="small" role="status"></div><button id="retryRankingBtn" data-i18n="retryRanking" class="secondary"></button><div class="actions"><button id="againBtn" data-i18n="retry">もう一度</button><button class="ghost" id="resultHomeBtn" data-i18n="home">ホームへ戻る</button><button class="secondary common-x-share" id="shareResultBtn" data-i18n="shareX">Xでシェア</button><a class="common-ranking-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=binkarabin" data-i18n="ranking">ランキング</a><button class="ghost" id="resultOtherBtn" data-i18n="otherGames">他のゲームで遊ぶ</button></div><h3 data-i18n="ranking">ランキング</h3><ol id="rankingList" class="ranking"><li><span>-</span><span>読み込み中</span><span>-</span></li></ol></div></section>
+  <section id="resultScreen" class="screen"><div class="card"><h2 id="resultTitle">クリア！</h2><p><strong id="resultTime">0.000秒</strong> / <span id="resultMoves">0手</span></p><div id="submitStatus" class="notice" role="status"></div><div id="countStatus" class="small" role="status"></div><button id="retrySendBtn" data-i18n="retrySend" class="secondary hidden"></button><div id="rankingReadStatus" class="small" role="status"></div><button id="retryRankingBtn" data-i18n="retryRanking" class="secondary"></button><div class="actions"><button id="againBtn" data-i18n="retry">もう一度</button><button class="ghost" id="resultHomeBtn" data-i18n="home">ホームへ戻る</button><button class="secondary common-x-share" id="shareResultBtn" data-i18n="shareX">Xでシェア</button><a class="common-ranking-link" href="https://chameleonjp-lab.github.io/chameleonjp_lab/ranking.html?game=binkarabin" data-i18n="ranking">ランキング</a><button class="ghost" id="resultOtherBtn" data-i18n="otherGames">他のゲームで遊ぶ</button></div><details id="bottleShareDetails" class="bottle-share-details" hidden><summary></summary><p id="bottleShareHint" role="status"></p><a id="bottleShareSave" download="binkarabin-result.png" hidden></a><a id="bottleShareIntent" target="_blank" rel="noopener noreferrer"></a></details><h3 data-i18n="ranking">ランキング</h3><ol id="rankingList" class="ranking"><li><span>-</span><span>読み込み中</span><span>-</span></li></ol></div></section>
   <section id="errorScreen" class="screen"><div class="card"><h2 data-i18n="rankingUnavailable"></h2><p id="errorMessage" data-i18n="rankingSendFailed">ランキング送信に失敗しました。</p><button id="errorBackBtn" data-i18n="back">結果へ戻る</button></div></section>
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 </div>
@@ -264,7 +270,7 @@ const $=id=>document.getElementById(id);const el={homeScreen:$('homeScreen'),rul
 const ctx=el.canvas.getContext('2d');
 const state={mode:'HOME',bottles:[],rects:[],selectedBottleIndex:null,moveCount:0,startTime:0,elapsedMs:0,finished:false,retired:false,submitted:false,playRecorded:false,submitStatus:'',undoStack:[],effects:[],audio:null,playerName:'',lastTimerText:'',ranking:[],rafId:0,runId:0,countdownTimerId:0,toastT:0};
 let canvasPointer=null,lastGameTapTime=0,gameTouchStart=null,gameTouchMoved=false;
-function showScreen(name){SCREENS.forEach(s=>$(s+'Screen').classList.toggle('active',s===name));if(name!=='game')state.mode=name.toUpperCase();if(state.mode!=='PLAYING')state.selectedBottleIndex=null;if(name==='home')fetchPlayStats();}
+function showScreen(name){if(name!=='result'&&bottleResultShare)clearBottleResultShare();SCREENS.forEach(s=>$(s+'Screen').classList.toggle('active',s===name));if(name!=='game')state.mode=name.toUpperCase();if(state.mode!=='PLAYING')state.selectedBottleIndex=null;if(name==='home')fetchPlayStats();}
 function fmt(ms){return t('seconds',{value:(ms/1000).toFixed(3)})}function cloneBottles(b){return b.map(x=>x.slice())}function setStatus(key,params={}){setText(el.gameStatus,key,params)}function setCountdownOverlay(text){if(!el.countdownOverlay)return;if(!text){delete el.countdownOverlay.dataset.i18n;el.countdownOverlay.textContent='';el.countdownOverlay.classList.add('hidden');return}setText(el.countdownOverlay,text);el.countdownOverlay.classList.remove('hidden')}
 function safeRead(key){try{return localStorage.getItem(key)}catch{return null}}
 function safeWrite(key,value){try{localStorage.setItem(key,value)}catch{}}
@@ -336,7 +342,7 @@ async function finishGame(type){
  if(!state.retired){launchConfetti();if(state.playerName&&state.play){try{scoreQueue.enqueue(state.play,Math.round(state.elapsedMs),snapshot);void scoreQueue.drain();}catch{state.submitStatus='failed';persistResult();renderSubmission();}}}
 }
 function renderSubmission(){const keys={guest:'guestResult',excluded:'notSubmitted',pending:'scorePending',sending:'rankingSending',submitted:'rankingSent',failed:'rankingSendFailed',rejected:'rankingSendFailed'};setText(el.submitStatus,!resultStored||state.submitStatus==='unsaved'?'resultUnsaved':keys[state.submitStatus]||'rankingSendFailed');$('retrySendBtn').classList.toggle('hidden',resultStored&&(!state.play||!['pending','failed','unsaved'].includes(state.submitStatus)));}
-function buildResult(){setText(el.resultTitle,state.retired?'retire':'clear');setText(el.resultTime,state.retired?'retireTime':'clearTime',{seconds:(state.elapsedMs/1000).toFixed(3)});setText(el.resultMoves,'moves',{count:state.moveCount});renderSubmission();setText($('countStatus'),state.countStatus||'countUnknown');}
+function buildResult(){setText(el.resultTitle,state.retired?'retire':'clear');setText(el.resultTime,state.retired?'retireTime':'clearTime',{seconds:(state.elapsedMs/1000).toFixed(3)});setText(el.resultMoves,'moves',{count:state.moveCount});renderSubmission();setText($('countStatus'),state.countStatus||'countUnknown');prepareBottleResultShare();}
 function goHomeFromResult(){stopActiveLoops();state.selectedBottleIndex=null;state.mode='HOME';safeWrite(RESULT_KEY,'');showScreen('home');}
 function goHomeFromGame(){
  if(state.mode==='READY'||state.mode==='PLAYING'){if(!confirm(t('confirmHome')))return;const snapshot=resultSnapshot();void recordPlayOnlyOnce('home',snapshot);}
@@ -451,7 +457,171 @@ updateSoundControls();
 function shareText(text){window.openGameShareX(text);}
 function showToast(msg){const t=el.toast;if(!t)return;t.textContent=msg;t.classList.remove('hidden');requestAnimationFrame(()=>t.classList.add('show'));clearTimeout(state.toastT);state.toastT=setTimeout(()=>{t.classList.remove('show');setTimeout(()=>t.classList.add('hidden'),300)},1600)}
 function launchConfetti(){const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);document.body.appendChild(cv);const cc=cv.getContext('2d');cc.scale(dpr,dpr);const cols=['#ff667a','#4aa3ff','#ffd451','#55d68b','#ffb84d'];const P=[];for(let i=0;i<70;i++)P.push({x:innerWidth/2+(Math.random()*2-1)*70,y:innerHeight*0.32,vx:(Math.random()*2-1)*260,vy:-220-Math.random()*280,g:560+Math.random()*240,r:4+Math.random()*5,c:cols[i%cols.length],rot:Math.random()*6.28,vr:(Math.random()*2-1)*9,life:0});const t0=performance.now();let last=t0;function frame(now){const dt=Math.min(0.04,(now-last)/1000);last=now;cc.clearRect(0,0,innerWidth,innerHeight);let alive=false;for(const p of P){p.life+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;const a=Math.max(0,1-p.life/1.6);if(a>0&&p.y<innerHeight+40){alive=true;cc.save();cc.globalAlpha=a;cc.translate(p.x,p.y);cc.rotate(p.rot);cc.fillStyle=p.c;cc.fillRect(-p.r,-p.r*0.6,p.r*2,p.r*1.2);cc.restore();}}if(alive&&now-t0<2200)requestAnimationFrame(frame);else cv.remove();}requestAnimationFrame(frame);}
-function shareHome(){shareText([t('gameTitle'),t('shareDescription'),'#ビンカラビン #ゲーム制作',GAME_URL].join('\n'))}function shareResult(){shareText(t(state.retired?'shareRetire':'shareClear',{game:t('gameTitle'),seconds:(state.elapsedMs/1000).toFixed(3),moves:state.moveCount,url:GAME_URL})+'\n#ビンカラビン #ゲーム制作')}function openOther(){location.href=OTHER_GAMES_URL}function escapeHtml(s){return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+function shareHome(){shareText([t('gameTitle'),t('shareDescription'),'#ビンカラビン #ゲーム制作',GAME_URL].join('\n'))}
+    const bottleShareCopy = {
+      ja: ['画像の保存と投稿','結果画像を保存','Xの投稿画面を開く','保存した画像を添付してください。','画像を用意できませんでした。本文を共有できます。'],
+      en: ['Save image and post','Save result image','Open the X composer','Attach the saved image to your post.','Image unavailable. Text can still be shared.'],
+      es: ['Guardar imagen y publicar','Guardar imagen del resultado','Abrir el editor de X','Adjunta la imagen guardada.','Imagen no disponible. Puedes compartir el texto.'],
+      'pt-BR': ['Salvar imagem e publicar','Salvar imagem do resultado','Abrir a janela de publicação do X','Anexe a imagem salva.','Imagem indisponível. Você pode compartilhar o texto.'],
+      'zh-Hans': ['保存图片并发帖','保存结果图片','打开 X 发帖页面','请附上已保存的图片。','无法生成图片，仍可分享文字。'],
+      'zh-Hant': ['儲存圖片並發文','儲存結果圖片','開啟 X 發文頁面','請附上已儲存的圖片。','無法產生圖片，仍可分享文字。'],
+      fr: ['Enregistrer et publier','Enregistrer l’image du résultat','Ouvrir la rédaction sur X','Joignez l’image enregistrée.','Image indisponible. Le texte reste partageable.'],
+      de: ['Bild speichern und posten','Ergebnisbild speichern','X-Editor öffnen','Hänge das gespeicherte Bild an.','Bild nicht verfügbar. Der Text kann geteilt werden.'],
+      ko: ['이미지 저장 및 게시','결과 이미지 저장','X 게시 화면 열기','저장한 이미지를 첨부하세요.','이미지를 생성하지 못했습니다. 텍스트는 공유할 수 있습니다.'],
+      ru: ['Сохранить изображение и опубликовать','Сохранить изображение результата','Открыть редактор X','Прикрепите сохранённое изображение.','Изображение недоступно. Можно поделиться текстом.'],
+      it: ['Salva immagine e pubblica','Salva l’immagine del risultato','Apri il compositore di X','Allega l’immagine salvata.','Immagine non disponibile. Puoi condividere il testo.'],
+      id: ['Simpan gambar dan unggah','Simpan gambar hasil','Buka penulis kiriman X','Lampirkan gambar yang tersimpan.','Gambar tidak tersedia. Teks masih dapat dibagikan.'],
+      tr: ['Görseli kaydet ve paylaş','Sonuç görselini kaydet','X gönderi ekranını aç','Kaydettiğin görseli ekle.','Görsel hazırlanamadı. Metni paylaşabilirsin.'],
+      vi: ['Lưu ảnh và đăng','Lưu ảnh kết quả','Mở trình soạn bài đăng X','Đính kèm ảnh đã lưu.','Không tạo được ảnh. Bạn vẫn có thể chia sẻ văn bản.'],
+      th: ['บันทึกภาพและโพสต์','บันทึกภาพผลลัพธ์','เปิดหน้าเขียนโพสต์ X','แนบภาพที่บันทึกไว้','สร้างภาพไม่ได้ แต่ยังแชร์ข้อความได้']
+    };
+let bottleResultShare = null;
+function clearBottleResultShare(){
+ if(bottleResultShare?.download)URL.revokeObjectURL(bottleResultShare.download);
+ bottleResultShare=null;
+ const details=$('bottleShareDetails'),save=$('bottleShareSave');
+ details.hidden=true;details.open=false;save.hidden=true;save.removeAttribute('href');
+ $('bottleShareIntent').removeAttribute('href');$('bottleShareHint').textContent='';
+}
+function resultSharePost(){
+ return t(state.retired?'shareRetire':'shareClear',{
+   game:t('gameTitle'),seconds:(state.elapsedMs/1000).toFixed(3),moves:state.moveCount,url:GAME_URL
+ })+'\n#ビンカラビン #ゲーム制作';
+}
+function captureBottleResult(){
+ const locale=document.documentElement.lang||'ja',copy=bottleShareCopy[locale]||bottleShareCopy.en;
+ const original=resultSharePost();
+ return {
+   locale,copy,original,text:original.split('\n').filter(line=>line!==GAME_URL).join('\n'),
+   title:t('gameTitle'),outcome:el.resultTitle.textContent.trim(),
+   time:el.resultTime.textContent.trim(),moves:el.resultMoves.textContent.trim(),retired:state.retired
+ };
+}
+function paintBottleResult(view){
+ const canvas=document.createElement('canvas');canvas.width=900;
+ const c=canvas.getContext('2d');if(!c)return null;
+ const body='system-ui, -apple-system, "Noto Sans CJK JP", sans-serif';
+ const font=(size,weight)=>`${weight} ${size}px ${body}`;
+ const word=typeof Intl.Segmenter==='function'?new Intl.Segmenter(view.locale,{granularity:'word'}):null;
+ const graphemes=typeof Intl.Segmenter==='function'?new Intl.Segmenter(view.locale,{granularity:'grapheme'}):null;
+ const pieces=(s,seg)=>seg?[...seg.segment(s)].map(x=>x.segment):Array.from(s);
+ const text=[];
+ function rows(s,x,y,limit,size,weight,color){
+   c.font=font(size,weight);let line='';
+   const push=token=>{
+     if(!line&&!token.trim())return;
+     if(line&&c.measureText(line+token).width>limit){
+       text.push({s:line.trimEnd(),x,y,size,weight,color});y+=Math.ceil(size*1.28);line=token.trimStart();
+     }else line+=token;
+   };
+   for(const token of pieces(s,word)){
+     if(c.measureText(token).width<=limit)push(token);
+     else pieces(token,graphemes).forEach(push);
+   }
+   if(line){text.push({s:line.trimEnd(),x,y,size,weight,color});y+=Math.ceil(size*1.28);}
+   return y;
+ }
+ let y=rows(view.title,91,70,690,34,850,'#37506e')+10;
+ y=rows(view.outcome,91,y,690,66,950,'#172033')+20;
+ const rule=y;
+ const timeTop=y+28;
+ y=rows(view.time,91,timeTop,715,49,850,'#172033');
+ y=rows(view.moves,91,y+11,715,35,770,'#37506e')+29;
+ const shelf=y+96;
+ canvas.height=shelf+88;
+ const gradient=c.createLinearGradient(0,0,0,canvas.height);
+ gradient.addColorStop(0,'#10213f');gradient.addColorStop(.60,'#1a3a68');gradient.addColorStop(1,'#ffe0a6');
+ c.fillStyle=gradient;c.fillRect(0,0,900,canvas.height);
+ const box=(x,y,w,h,r,fill,stroke='',lineWidth=2)=>{
+   c.beginPath();c.roundRect(x,y,w,h,r);
+   c.fillStyle=fill;c.fill();
+   if(stroke){c.strokeStyle=stroke;c.lineWidth=lineWidth;c.stroke();}
+ };
+ c.shadowColor='#00000045';c.shadowBlur=23;c.shadowOffsetY=10;
+ box(38,31,824,canvas.height-62,39,'#fff8e7');
+ c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
+ box(38,31,824,canvas.height-62,39,'#fff8e7','#ffffffbd',3);
+ box(91,rule,715,4,2,view.retired?'#ef8c76':'#70cfb3');
+ box(91,shelf+7,715,28,11,'#ffe6b8');
+
+ // Decorative examples use the game's real bottle silhouettes/colors/symbols.
+ // They are not the final puzzle, which is not part of the saved result.
+ const colors=['red','blue','green','purple','orange','cyan','yellow'];
+ colors.forEach((key,i)=>{
+   const x=120+i*96,bw=60,bh=103,top=shelf-bh;
+   box(x,top,bw,bh,16,'#ffffffad','#37506e',3);
+   for(let j=0;j<BOTTLE_CAPACITY;j++){
+     const slotY=shelf-9-j*21-17, g=c.createLinearGradient(0,slotY,0,slotY+17);
+     g.addColorStop(0,shade(COLORS[key],28,true));g.addColorStop(.52,COLORS[key]);g.addColorStop(1,shade(COLORS[key],18,false));
+     box(x+8,slotY,bw-16,17,6,g);
+     c.fillStyle=SYMCOLOR[key];c.font=font(13,850);c.textAlign='center';c.textBaseline='middle';
+     c.fillText(SYMBOLS[key],x+bw/2,slotY+8.5);
+   }
+   box(x+11,top+7,6,bh-14,3,'#ffffff6c');
+ });
+ c.textBaseline='top';c.textAlign='left';
+ for(const r of text){c.font=font(r.size,r.weight);c.fillStyle=r.color;c.fillText(r.s,r.x,r.y);}
+ return canvas;
+}
+function prepareBottleResultShare(){
+ clearBottleResultShare();
+ const view=captureBottleResult(),entry={view,ready:false,nativeFailed:false,busy:false};
+ bottleResultShare=entry;
+ const details=$('bottleShareDetails'),save=$('bottleShareSave'),composer=$('bottleShareIntent');
+ const button=$('shareResultBtn');
+ const intent=new URL('https://x.com/intent/post');
+ intent.searchParams.set('text',view.original);
+ details.querySelector('summary').textContent=view.copy[0];save.textContent=view.copy[1];
+ composer.textContent=view.copy[2];composer.href=intent.href;details.hidden=false;
+ button.disabled=true;button.setAttribute('aria-busy','true');
+ const current=()=>bottleResultShare===entry&&state.mode==='RESULT';
+ const complete=()=>{
+   if(!current())return;
+   entry.ready=true;button.disabled=false;button.removeAttribute('aria-busy');
+   if(!entry.download)$('bottleShareHint').textContent=view.copy[4];
+ };
+ try{
+   const canvas=paintBottleResult(view);if(!canvas){complete();return;}
+   canvas.toBlob(blob=>{
+     if(!current())return;
+     try{
+       if(blob){
+         entry.download=URL.createObjectURL(blob);save.href=entry.download;save.hidden=false;
+         try{if(typeof File==='function')entry.file=new File([blob],'binkarabin-result.png',{type:'image/png'});}
+         catch{ /* keep the Blob download */ }
+       }
+     }catch{ /* text fallback remains available */ }
+     finally{complete();}
+   },'image/png');
+ }catch{complete();}
+}
+async function shareResult(){
+ const current=bottleResultShare;
+ if(state.mode!=='RESULT'||!current?.ready||current.busy)return;
+ const payload={files:[current.file],text:current.view.text,url:GAME_URL};
+ let can=false;
+ try{
+   can=!current.nativeFailed&&current.file&&typeof navigator.share==='function'&&
+     navigator.canShare?.({files:[current.file]})===true&&navigator.canShare(payload)===true;
+ }catch{}
+ if(can){
+   current.busy=true;
+   try{await navigator.share(payload);}
+   catch(error){
+     if(bottleResultShare===current&&error?.name!=='AbortError'){
+       current.nativeFailed=true;$('bottleShareHint').textContent=current.view.copy[3];$('bottleShareDetails').open=true;
+     }
+   }finally{current.busy=false;}
+   return;
+ }
+ $('bottleShareDetails').open=true;
+ if(current.download){
+   $('bottleShareHint').textContent=current.view.copy[3];$('bottleShareSave').click();
+ }
+ shareText(current.view.original);
+}
+
+function openOther(){location.href=OTHER_GAMES_URL}function escapeHtml(s){return String(s).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
 window.addEventListener('gamelanguagechange',()=>{updateHud(true);if(state.mode==='RESULT')buildResult();updateSoundControls();});
 initApp();
 </script>
