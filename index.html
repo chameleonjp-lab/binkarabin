@@ -275,7 +275,7 @@ function fmt(ms){return t('seconds',{value:(ms/1000).toFixed(3)})}function clone
 function safeRead(key){try{return localStorage.getItem(key)}catch{return null}}
 function safeWrite(key,value){try{localStorage.setItem(key,value)}catch{}}
 function initApp(){el.playerName.value=safeRead('binkarabinName')||'';bind();resizeCanvas();draw();fetchPlayStats();restoreResult();void scoreQueue.drain();}
-function requestStart(){const name=el.playerName.value.trim();if(Array.from(name).length>10){el.nameError.classList.remove('hidden');return}el.nameError.classList.add('hidden');state.playerName=name;safeWrite('binkarabinName',name);el.playerName.blur();startGame()}
+function requestStart(){if(!['HOME','RULE'].includes(state.mode))return;const name=el.playerName.value.trim();if(Array.from(name).length>10){el.nameError.classList.remove('hidden');return}el.nameError.classList.add('hidden');state.playerName=name;safeWrite('binkarabinName',name);el.playerName.blur();startGame()}
 function bind(){
  window.addEventListener('resize',()=>{resizeCanvas();draw()});
  $('startBtn').onclick=requestStart;$('ruleBtn').onclick=()=>showScreen('rule');$('ruleStartBtn').onclick=requestStart;$('ruleBackBtn').onclick=()=>showScreen('home');
@@ -315,10 +315,177 @@ const BASE_STAGE_20=[
 ];
 function validateBaseStage(stage){if(!Array.isArray(stage))return false;if(stage.length!==BOTTLE_COUNT)return false;let emptyCount=0;const counts={};for(const bottle of stage){if(!Array.isArray(bottle))return false;if(bottle.length>BOTTLE_CAPACITY)return false;if(bottle.length===0)emptyCount++;for(const color of bottle){counts[color]=(counts[color]||0)+1}}if(emptyCount!==EMPTY_BOTTLE_COUNT)return false;for(const color of ACTIVE_COLORS){if(counts[color]!==BOTTLE_CAPACITY)return false}return true}
 function generateStage(){if(!validateBaseStage(BASE_STAGE_20))console.warn('BASE_STAGE_20 is invalid');const bottles=cloneBottles(BASE_STAGE_20);shuffle(bottles);return bottles}
+  const slug = "binkarabin";
+  const keyPrefix = "binkarabin:play-start-handoff:v1:";
+  const sharedURL = "https://chameleonjp-lab.github.io/chameleonjp_lab/play-start.js";
+  const official = "https://chameleonjp-lab.github.io/binkarabin/";
+  const pattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+  function createPlayStartHandoff(win, {
+    enabled = win.location.origin + win.location.pathname.replace(/index\.html$/, "") === official,
+    now = Date.now,
+    load = attempt => import(/* @vite-ignore */ sharedURL + "?handoff=binkarabin-v1-" + attempt),
+  } = {}) {
+    if (!enabled) return {record() {}, flush() {}};
+    const memory = new Map();
+    const createdHere = new Set();
+    let module;
+    let task;
+    let timer;
+    let retryAt = 0;
+    let failures = 0;
+    let imports = 0;
+    let followup = false;
+    function report(code) {
+      try { win.dispatchEvent(new CustomEvent("binkarabin-count-warning", {detail:{code}})); } catch {}
+    }
+    function readReceipt(raw) {
+      if (raw === null) return null;
+      const parsed = JSON.parse(raw);
+      const startedAt = typeof parsed === "number" ? parsed : parsed?.startedAt;
+      if (!Number.isSafeInteger(startedAt) || startedAt < 0) throw new Error("Invalid start");
+      return {startedAt, legacyAttempted:parsed?.legacyAttempted === true};
+    }
+    function persist(id, receipt) {
+      try {
+        const serialized = JSON.stringify(receipt);
+        win.localStorage.setItem(keyPrefix + id, serialized);
+        return win.localStorage.getItem(keyPrefix + id) === serialized;
+      } catch { report("start_storage_write_failed"); }
+      return false;
+    }
+    function remember(id, receipt) {
+      const previous = memory.get(id);
+      memory.set(id, {startedAt:previous?.startedAt ?? receipt.startedAt,
+        legacyAttempted:previous?.legacyAttempted === true || receipt.legacyAttempted});
+    }
+    function recover() {
+      try {
+        const storage = win.localStorage;
+        for (const key of Array.from({length:storage.length}, (_, pos) => storage.key(pos))) {
+          if (!key?.startsWith(keyPrefix)) continue;
+          const id = key.slice(keyPrefix.length);
+          try {
+            const receipt = readReceipt(storage.getItem(key));
+            if (pattern.test(id) && receipt) remember(id,receipt);
+            else if (receipt) report("invalid_start_retained");
+          } catch { report("invalid_start_retained"); }
+        }
+      } catch { report("start_storage_read_failed"); }
+    }
+    function record(existing) {
+      let id = existing;
+      try { if (!id) id = win.crypto.randomUUID(); } catch {}
+      if (!pattern.test(id ?? "")) { report("start_uuid_unavailable"); return; }
+      let raw = null;
+      try { raw = win.localStorage.getItem(keyPrefix + id); }
+      catch { report("start_storage_read_failed"); }
+      try {
+        const receipt = readReceipt(raw);
+        if (receipt) remember(id,receipt);
+      } catch { report("invalid_start_retained"); return; }
+      if (!memory.has(id)) {
+        const receipt = {startedAt:now(), legacyAttempted:false};
+        createdHere.add(id);
+        memory.set(id,receipt);
+        persist(id,receipt);
+      }
+      void flush();
+    }
+    async function legacyOnce(module,id) {
+      const attempt = () => {
+        try {
+          const persisted = readReceipt(win.localStorage.getItem(keyPrefix + id));
+          if (persisted) remember(id,persisted);
+          else if (!createdHere.has(id)) return;
+        } catch { if (!createdHere.has(id)) return; }
+        const receipt = memory.get(id);
+        if (!receipt || receipt.legacyAttempted) return;
+        // Mark before invoking: if this tab closes between them, retain the
+        // original and wait for a version that can confirm durable ownership.
+        const legacyReceipt = {...receipt,legacyAttempted:true};
+        // An unrecorded owner marker could cross into batching after a reload.
+        if (!persist(id,legacyReceipt)) return;
+        memory.set(id,legacyReceipt);
+        return module.recordPlayStart(slug,{id,mode:"default",startedAt:receipt.startedAt});
+      };
+      if (win.navigator.locks?.request)
+        await win.navigator.locks.request(keyPrefix+id,{ifAvailable:true},lock=>lock ? attempt() : undefined);
+      else if (createdHere.has(id)) await attempt();
+    }
+    function arm() {
+      if (memory.size && win.navigator.onLine !== false)
+        timer = win.setTimeout(flush, Math.max(1000, retryAt-now()));
+    }
+    function flush() {
+      if (task) { followup = true; return task; }
+      win.clearTimeout(timer);
+      recover();
+      if (!memory.size || win.navigator.onLine === false) return;
+      if (now() < retryAt) { arm(); return; }
+      task = (async () => {
+        module ??= await load(imports);
+        if (typeof module.recordPlayStart !== "function") throw new Error("Shared handoff export unavailable");
+        if (module.PLAY_START_DURABLE_HANDOFF !== 1) {
+          // The pre-#120 one-argument script ignores the immutable UUID.
+          // Leave the receipt local until an ID-aware module is available.
+          if (module.recordPlayStart.length >= 2) for (const id of memory.keys()) {
+            try { await legacyOnce(module,id); }
+            catch { report("legacy_handoff_deferred"); }
+          }
+          throw new Error("Shared durable acknowledgement unavailable");
+        }
+        for (const id of memory.keys()) {
+          const handoff = async () => {
+            try {
+              const latest = readReceipt(win.localStorage.getItem(keyPrefix + id));
+              if (latest) remember(id,latest);
+            } catch { report("start_storage_read_failed"); }
+            const receipt = memory.get(id);
+            if (!receipt) return;
+            const request = {id,mode:"default",startedAt:receipt.startedAt};
+            if (receipt.legacyAttempted) request.legacyOwned = true;
+            if (await module.recordPlayStart(slug,request) !== true)
+              throw new Error("Shared durable acknowledgement unavailable");
+            // Clear only this copy, after the shared code proved durable ownership.
+            try { win.localStorage.removeItem(keyPrefix + id); }
+            catch { report("start_storage_cleanup_failed"); }
+            memory.delete(id);
+            createdHere.delete(id);
+          };
+          if (win.navigator.locks?.request)
+            await win.navigator.locks.request(keyPrefix+id,{ifAvailable:true},lock=>lock ? handoff() : undefined);
+          else await handoff();
+        }
+        failures = 0;
+        retryAt = 0;
+      })().catch(() => {
+        failures=Math.min(6,failures+1);
+        retryAt=now()+Math.min(15*60_000,15_000*2**failures);
+        // A failed module load can stick to its URL in the browser module map.
+        // A new URL is attempted only after the backoff (never per game frame).
+        imports++;
+        module=undefined;
+        report("start_handoff_deferred");
+      }).finally(() => {
+        task=undefined;
+        if (followup) { followup=false; void flush(); }
+        else arm();
+      });
+      return task;
+    }
+    win.addEventListener("online", flush);
+    win.addEventListener("pageshow", flush);
+    win.addEventListener("pagehide", flush);
+    void flush();
+    return {record, flush};
+  }
+
+  const binkarabinStartHandoff = createPlayStartHandoff(window);
+
 function startGame(){stopActiveLoops();state.play=scoreQueue.capture(state.playerName,CLIENT_VERSION);state.submitStatus='';safeWrite(RESULT_KEY,'');state.bottles=generateStage();state.selectedBottleIndex=null;state.moveCount=0;state.startTime=0;state.elapsedMs=0;state.finished=false;state.retired=false;state.submitted=false;state.playRecorded=false;state.playRecordAccepted=false;state.undoStack=[];state.effects=[];updateHud(true);showScreen('game');
-    void import(/* @vite-ignore */ "https://chameleonjp-lab.github.io/chameleonjp_lab/play-start.js").then(module => module.recordPlayStart("binkarabin")).catch(() => {});
     state.mode='READY';draw();startCountdown(state.runId);}
-function startCountdown(runId){const labels=['3','2','1','go'];let index=0;const step=()=>{if(runId!==state.runId||state.finished||state.mode!=='READY')return;const label=labels[index];setStatus(label);setCountdownOverlay(label);draw();index++;if(index<labels.length){state.countdownTimerId=setTimeout(step,1000);return}state.countdownTimerId=setTimeout(()=>{if(runId!==state.runId||state.finished||state.mode!=='READY')return;setCountdownOverlay('');state.mode='PLAYING';state.startTime=performance.now();state.elapsedMs=0;updateHud(true);setStatus('sourcePrompt');tick(runId);draw();},700)};step()}
+function startCountdown(runId){const labels=['3','2','1','go'];let index=0;const step=()=>{if(runId!==state.runId||state.finished||state.mode!=='READY')return;const label=labels[index];setStatus(label);setCountdownOverlay(label);draw();index++;if(index<labels.length){state.countdownTimerId=setTimeout(step,1000);return}state.countdownTimerId=setTimeout(()=>{if(runId!==state.runId||state.finished||state.mode!=='READY')return;setCountdownOverlay('');state.mode='PLAYING';state.startTime=performance.now();binkarabinStartHandoff.record(state.play?.id);state.elapsedMs=0;updateHud(true);setStatus('sourcePrompt');tick(runId);draw();},700)};step()}
 function tick(runId=state.runId){if(runId!==state.runId||state.mode!=='PLAYING'||state.finished)return;state.elapsedMs=performance.now()-state.startTime;updateHud();state.rafId=requestAnimationFrame(()=>tick(runId))}function updateHud(force=false){const t=fmt(state.elapsedMs);if(force||t!==state.lastTimerText){setText(el.timeLabel,'seconds',{value:(state.elapsedMs/1000).toFixed(3)});state.lastTimerText=t}setText(el.moveLabel,'moves',{count:state.moveCount});if(el.undoBtn)el.undoBtn.disabled=!(state.mode==='PLAYING'&&state.undoStack.length>0)}
 function handleCanvasTap(x,y){const i=getBottleAt(x,y);if(i<0)return;selectBottle(i)}function getBottleAt(x,y){return state.rects.findIndex(r=>x>=r.hitX&&x<=r.hitX+r.hitW&&y>=r.hitY&&y<=r.hitY+r.hitH)}
 function selectBottle(i){if(state.selectedBottleIndex===null){if(!state.bottles[i].length)return invalid('sourceEmpty');state.selectedBottleIndex=i;setStatus('selectedBottle',{number:i+1});playSound('select');draw();return}if(state.selectedBottleIndex===i){state.selectedBottleIndex=null;setStatus('deselected');draw();return}tryPour(state.selectedBottleIndex,i);state.selectedBottleIndex=null;draw()}
@@ -338,14 +505,14 @@ async function finishGame(type){
  state.submitStatus=state.retired?'excluded':!state.playerName?'guest':state.play?'pending':'failed';state.countStatus='countPending';persistResult();buildResult();showScreen('result');playSound(state.retired?'retire':'clear');
  void fetchRanking();const snapshot=resultSnapshot();
  // Telemetry retains its existing independent contract and is attempted only once.
- void recordPlayOnlyOnce(state.retired?'retire':'clear',snapshot).then(recorded=>{if(run!==state.runId||state.mode!=='RESULT')return;state.countStatus=recorded?'countRecorded':'countUnknown';persistResult();setText($('countStatus'),state.countStatus);void fetchPlayStats();});
+ void (wasPlaying ? recordPlayOnlyOnce(state.retired?'retire':'clear',snapshot) : Promise.resolve(false)).then(recorded=>{if(run!==state.runId||state.mode!=='RESULT')return;state.countStatus=recorded?'countRecorded':'countUnknown';persistResult();setText($('countStatus'),state.countStatus);void fetchPlayStats();});
  if(!state.retired){launchConfetti();if(state.playerName&&state.play){try{scoreQueue.enqueue(state.play,Math.round(state.elapsedMs),snapshot);void scoreQueue.drain();}catch{state.submitStatus='failed';persistResult();renderSubmission();}}}
 }
 function renderSubmission(){const keys={guest:'guestResult',excluded:'notSubmitted',pending:'scorePending',sending:'rankingSending',submitted:'rankingSent',failed:'rankingSendFailed',rejected:'rankingSendFailed'};setText(el.submitStatus,!resultStored||state.submitStatus==='unsaved'?'resultUnsaved':keys[state.submitStatus]||'rankingSendFailed');$('retrySendBtn').classList.toggle('hidden',resultStored&&(!state.play||!['pending','failed','unsaved'].includes(state.submitStatus)));}
 function buildResult(){setText(el.resultTitle,state.retired?'retire':'clear');setText(el.resultTime,state.retired?'retireTime':'clearTime',{seconds:(state.elapsedMs/1000).toFixed(3)});setText(el.resultMoves,'moves',{count:state.moveCount});renderSubmission();setText($('countStatus'),state.countStatus||'countUnknown');prepareBottleResultShare();}
 function goHomeFromResult(){stopActiveLoops();state.selectedBottleIndex=null;state.mode='HOME';safeWrite(RESULT_KEY,'');showScreen('home');}
 function goHomeFromGame(){
- if(state.mode==='READY'||state.mode==='PLAYING'){if(!confirm(t('confirmHome')))return;const snapshot=resultSnapshot();void recordPlayOnlyOnce('home',snapshot);}
+ if(state.mode==='READY'||state.mode==='PLAYING'){if(!confirm(t('confirmHome')))return;if(state.mode==='PLAYING'){const snapshot=resultSnapshot();void recordPlayOnlyOnce('home',snapshot);}}
  stopActiveLoops();state.finished=true;state.retired=true;state.selectedBottleIndex=null;state.mode='HOME';safeWrite(RESULT_KEY,'');showScreen('home');
 }
 function bindCanvasInput(){el.canvas.addEventListener('pointerdown',e=>{if(state.mode!=='PLAYING'||state.finished)return;canvasPointer={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false}},{passive:true});el.canvas.addEventListener('pointermove',e=>{if(!canvasPointer||canvasPointer.id!==e.pointerId)return;const dx=Math.abs(e.clientX-canvasPointer.x),dy=Math.abs(e.clientY-canvasPointer.y);if(dx>10||dy>10)canvasPointer.moved=true},{passive:true});el.canvas.addEventListener('pointerup',e=>{if(!canvasPointer||canvasPointer.id!==e.pointerId)return;const p=canvasPointer;canvasPointer=null;if(p.moved)return;if(state.mode!=='PLAYING'||state.finished)return;resumeAudio();const rect=el.canvas.getBoundingClientRect();const cssW=el.canvas.width/devicePixelRatio;const cssH=el.canvas.height/devicePixelRatio;handleCanvasTap((e.clientX-rect.left)*cssW/rect.width,(e.clientY-rect.top)*cssH/rect.height)},{passive:true});el.canvas.addEventListener('pointercancel',()=>{canvasPointer=null},{passive:true})}function bindGameDoubleTapGuard(){el.canvasWrap.addEventListener('touchstart',e=>{const t=e.touches&&e.touches[0];if(!t)return;gameTouchStart={x:t.clientX,y:t.clientY};gameTouchMoved=false},{passive:true});el.canvasWrap.addEventListener('touchmove',e=>{if(!gameTouchStart)return;const t=e.touches&&e.touches[0];if(!t)return;const dx=Math.abs(t.clientX-gameTouchStart.x),dy=Math.abs(t.clientY-gameTouchStart.y);if(dx>10||dy>10)gameTouchMoved=true},{passive:true});el.canvasWrap.addEventListener('touchend',e=>{if(state.mode!=='READY'&&state.mode!=='PLAYING')return;const target=e.target;if(target&&target.closest&&target.closest('button,input,a'))return;if(gameTouchMoved)return;const now=Date.now();if(now-lastGameTapTime<350)e.preventDefault();lastGameTapTime=now},{passive:false});el.canvasWrap.addEventListener('touchcancel',()=>{gameTouchStart=null;gameTouchMoved=false},{passive:true})}
