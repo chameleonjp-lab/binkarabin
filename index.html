@@ -469,7 +469,7 @@ function generateStage(){if(!validateBaseStage(BASE_STAGE_20))console.warn('BASE
     const conflicts = new Set();
     const storageDeferred = new Set();
     let restoring, sharedProof = false, lastModuleCouldConfirm;
-    let scanRetryAt = 0, scanFailures = 0;
+    let scanRetryAt = 0, scanFailures = 0, scanArmedFor = 0;
     let module;
     let task;
     let timer;
@@ -618,12 +618,19 @@ function generateStage(){if(!validateBaseStage(BASE_STAGE_20))console.warn('BASE
         timer = win.setTimeout(flush, Math.max(1000, retryAt-now()));
     }
     function armScan() {
+      const online=win.navigator.onLine!==false;
+      if(online&&scanArmedFor===scanRetryAt)return;
       win.clearTimeout(timer);
-      if(win.navigator.onLine!==false)timer=win.setTimeout(flush,Math.max(1000,scanRetryAt-now()));
+      scanArmedFor=online?scanRetryAt:0;
+      if(online)timer=win.setTimeout(()=>{
+        scanArmedFor=0;
+        return flush();
+      },Math.max(1000,scanRetryAt-now()));
     }
     function flush() {
       if (task) return flushRecovered();
       if (now()<scanRetryAt){armScan();return;}
+      if(scanArmedFor){win.clearTimeout(timer);scanArmedFor=0;}
       return recoverBackup().then(complete=>{
         // A failed scan cannot prove that a local ID has no second copy.
         // Do not transfer until we can compare the durable receipts.
