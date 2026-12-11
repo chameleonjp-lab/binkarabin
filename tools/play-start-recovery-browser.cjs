@@ -26,9 +26,9 @@ async function main(){
    window.calls=[];window.confirmed=[];window.loads=0;window.events={timers:0};
    window.handoff=createFixture({
     get localStorage(){if(window.denied)throw new DOMException('fixture denies storage','SecurityError');return window.localStorage;},
-    indexedDB,crypto,navigator:{locks:window.navigator.locks,get onLine(){return !window.offline;}},document,
+    get indexedDB(){if(window.blockFactory)throw new DOMException('fixture denies IndexedDB','SecurityError');return window.indexedDB;},crypto,navigator:{locks:window.navigator.locks,get onLine(){return !window.offline;}},document,
     addEventListener:window.addEventListener.bind(window),dispatchEvent:window.dispatchEvent.bind(window),
-    clearTimeout(){},setTimeout(){window.events.timers++;return 1;},
+    clearTimeout(){},setTimeout(fn,delay){window.events.timers++;window.retry=fn;window.retryDelay=delay;return 1;},
    },{enabled:true,now:()=>window.clock,
       load:async()=>{
        window.loads++;
@@ -70,6 +70,7 @@ async function main(){
    window.modern=p.has('modern');
    window.flaky=p.has('flaky');
    window.pauseImport=p.has('pauseImport');
+   window.blockFactory=p.has('blockFactory');
    window.blockProbe=p.has('blockProbe');
    if(window.blockProbe){
      const get=IDBObjectStore.prototype.get;
@@ -202,6 +203,23 @@ async function main(){
   await unread.close();
   console.log('PASS '+(engine===webkit?'WebKit':'Chromium')+': locked point-read failure retains the receipt until the next successful handoff.');
   }
+  const coldId='93f1e99b-1546-4a6f-8870-0011234567cd';
+  const coldSeed=await open('denied&offline');
+  await coldSeed.evaluate(async id=>{handoff.record(id);await handoff.flush();},coldId);
+  await coldSeed.close();
+  const cold=await open('denied&later&modern&blockFactory');
+  assert.deepEqual(await cold.evaluate(()=>({loads,calls,delay:window.retryDelay??null})),{loads:0,calls:[],delay:15000},
+    'cold boot cannot treat an inaccessible backup as empty');
+  assert.equal((await stored(cold)).length,1);
+  await cold.evaluate(async()=>{window.clock+=14999;await handoff.flush();});
+  assert.equal(await cold.evaluate(()=>loads),0);
+  await cold.evaluate(()=>{window.blockFactory=false;window.clock++;void window.retry();});
+  await cold.waitForFunction(()=>typeof window.finishSharedSave==='function');
+  await cold.evaluate(async()=>{window.finishSharedSave(true);await handoff.flush();});
+  assert.deepEqual(await cold.evaluate(()=>confirmed),[{slug:'binkarabin',options:{id:coldId,mode:'default',startedAt:begin}}]);
+  assert.deepEqual(await stored(cold),[]);
+  await cold.close();
+  console.log('PASS: recovery after temporary IndexedDB denial retains pre-midnight identity');
   const flakyId='93f1e99b-1546-4a6f-8870-001123456791';
   const seeded=await open('denied&offline');
   await seeded.evaluate(async id=>{handoff.record(id);await handoff.flush();},flakyId);
