@@ -855,11 +855,17 @@ async function finishGame(type){
  state.submitStatus=state.retired?'excluded':!state.playerName?'guest':state.play?'pending':'failed';state.countStatus='countPending';persistResult();buildResult();showScreen('result');playSound(state.retired?'retire':'clear');
  void fetchRanking();const snapshot=resultSnapshot();
  // Telemetry retains its existing independent contract and is attempted only once.
- void (wasPlaying ? recordPlayOnlyOnce(state.retired?'retire':'clear',snapshot) : Promise.resolve(false)).then(recorded=>{if(run!==state.runId||state.mode!=='RESULT')return;state.countStatus=recorded?'countRecorded':'countUnknown';persistResult();setText($('countStatus'),state.countStatus);void fetchPlayStats();});
+ void (wasPlaying ? recordPlayOnlyOnce(state.retired?'retire':'clear',snapshot) : Promise.resolve(false)).then(recorded=>{if(run!==state.runId||state.mode!=='RESULT')return;state.countStatus=recorded?'countRecorded':'countUnknown';persistResult();void fetchPlayStats();});
  if(!state.retired){launchConfetti();if(state.playerName&&state.play){try{scoreQueue.enqueue(state.play,Math.round(state.elapsedMs),snapshot);void scoreQueue.drain();}catch{state.submitStatus='failed';persistResult();renderSubmission();}}}
 }
 function renderSubmission(){const keys={guest:'guestResult',excluded:'notSubmitted',pending:'scorePending',sending:'rankingSending',submitted:'rankingSent',failed:'rankingSendFailed',rejected:'rankingSendFailed'};setText(el.submitStatus,!resultStored||state.submitStatus==='unsaved'?'resultUnsaved':keys[state.submitStatus]||'rankingSendFailed');$('retrySendBtn').classList.toggle('hidden',resultStored&&(!state.play||!['pending','failed','unsaved'].includes(state.submitStatus)));}
-function buildResult(){setText(el.resultTitle,state.retired?'retire':'clear');setText(el.resultTime,state.retired?'retireTime':'clearTime',{seconds:(state.elapsedMs/1000).toFixed(3)});setText(el.resultMoves,'moves',{count:state.moveCount});renderSubmission();setText($('countStatus'),state.countStatus||'countUnknown');prepareBottleResultShare();}
+function buildResult(){setText(el.resultTitle,state.retired?'retire':'clear');setText(el.resultTime,state.retired?'retireTime':'clearTime',{seconds:(state.elapsedMs/1000).toFixed(3)});setText(el.resultMoves,'moves',{count:state.moveCount});renderSubmission();
+ // record_game_play confirms the outcome only. Neither its ACK nor a restored
+ // outcome is evidence that the independent start journal reached the server.
+ const count=$('countStatus');
+ count.hidden=state.retired&&state.elapsedMs===0;
+ setText(count,'countUnknown');
+ prepareBottleResultShare();}
 function goHomeFromResult(){stopActiveLoops();state.selectedBottleIndex=null;state.mode='HOME';safeWrite(RESULT_KEY,'');showScreen('home');}
 function goHomeFromGame(){
  if(state.mode==='READY'||state.mode==='PLAYING'){if(!confirm(t('confirmHome')))return;if(state.mode==='PLAYING'){const snapshot=resultSnapshot();void recordPlayOnlyOnce('home',snapshot);}}
