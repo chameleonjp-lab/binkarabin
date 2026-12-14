@@ -274,7 +274,7 @@ let canvasPointer=null,lastGameTapTime=0,gameTouchStart=null,gameTouchMoved=fals
 function showScreen(name){if(name!=='result'&&bottleResultShare)clearBottleResultShare();SCREENS.forEach(s=>$(s+'Screen').classList.toggle('active',s===name));if(name!=='game')state.mode=name.toUpperCase();if(state.mode!=='PLAYING')state.selectedBottleIndex=null;if(name==='home')fetchPlayStats();}
 function fmt(ms){return t('seconds',{value:(ms/1000).toFixed(3)})}function cloneBottles(b){return b.map(x=>x.slice())}function setStatus(key,params={}){setText(el.gameStatus,key,params)}function setCountdownOverlay(text){if(!el.countdownOverlay)return;if(!text){delete el.countdownOverlay.dataset.i18n;el.countdownOverlay.textContent='';el.countdownOverlay.classList.add('hidden');return}setText(el.countdownOverlay,text);el.countdownOverlay.classList.remove('hidden')}
 function safeRead(key){try{return localStorage.getItem(key)}catch{return null}}
-function safeWrite(key,value){try{localStorage.setItem(key,value)}catch{}}
+function safeWrite(key,value){try{localStorage.setItem(key,value);if(key===RESULT_KEY)pruneOutcomeMarkers();}catch{}}
 function initApp(){el.playerName.value=safeRead('binkarabinName')||'';bind();resizeCanvas();draw();fetchPlayStats();restoreResult();void scoreQueue.drain();}
 function requestStart(){if(!['HOME','RULE'].includes(state.mode))return;const name=el.playerName.value.trim();if(Array.from(name).length>10){el.nameError.classList.remove('hidden');return}el.nameError.classList.add('hidden');state.playerName=name;safeWrite('binkarabinName',name);el.playerName.blur();startGame()}
 function bind(){
@@ -284,7 +284,7 @@ function bind(){
  el.playerName.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();requestStart()}});
  $('shareHomeBtn').onclick=shareHome;$('otherGamesBtn').onclick=openOther;$('resultOtherBtn').onclick=openOther;$('againBtn').onclick=()=>{stopActiveLoops();showScreen('home')};$('resultHomeBtn').onclick=goHomeFromResult;$('shareResultBtn').onclick=shareResult;$('gameHomeBtn').onclick=goHomeFromGame;
  $('retireBtn').onclick=()=>{if(confirm(t('confirmRetire')))finishGame('retire')};$('undoBtn').onclick=undoMove;$('errorBackBtn').onclick=()=>showScreen('result');
- $('retrySendBtn').onclick=()=>{persistResult();renderSubmission();void scoreQueue.drain()};$('retryRankingBtn').onclick=()=>{void fetchRanking()};window.addEventListener('online',()=>{void scoreQueue.drain()});
+ $('retrySendBtn').onclick=retrySubmission;$('retryRankingBtn').onclick=()=>{void fetchRanking()};window.addEventListener('online',()=>{void scoreQueue.drain()});
  bindCanvasInput();bindGameDoubleTapGuard();el.canvasWrap.addEventListener('dblclick',e=>{if(state.mode==='READY'||state.mode==='PLAYING')e.preventDefault()});
 }
 function resizeCanvas(){const w=Math.min(406,Math.max(300,el.canvasWrap.clientWidth-16)),h=620;el.canvas.width=Math.round(w*devicePixelRatio);el.canvas.height=Math.round(h*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);el.canvas.style.width=w+'px';el.canvas.style.height=h+'px';layoutBottles(w,h)}
@@ -845,21 +845,37 @@ function tryPour(fi,ti){const [ok,why]=canPour(state.bottles[fi],state.bottles[t
 function pourColors(from,to){const color=from[from.length-1];let same=0;for(let i=from.length-1;i>=0&&from[i]===color;i--)same++;const n=Math.min(same,BOTTLE_CAPACITY-to.length);for(let i=0;i<n;i++)to.push(from.pop())}
 function pushUndoState(){state.undoStack.push({bottles:cloneBottles(state.bottles),moveCount:state.moveCount});if(state.undoStack.length>MAX_UNDO)state.undoStack.shift()}function undoMove(){if(state.mode!=='PLAYING'||!state.undoStack.length)return invalid('noUndo');const s=state.undoStack.pop();state.bottles=cloneBottles(s.bottles);state.moveCount=s.moveCount;state.selectedBottleIndex=null;updateHud(true);setStatus('undone');playSound('select');draw()}
 function checkClear(){return state.bottles.every(b=>!b.length||(b.length===BOTTLE_CAPACITY&&b.every(c=>c===b[0])))}
-function resultSnapshot(){return{playerName:state.playerName,play:state.play,elapsedMs:state.elapsedMs,moveCount:state.moveCount,retired:state.retired,submitStatus:state.submitStatus,countStatus:state.countStatus,version:state.play?.clientVersion||CLIENT_VERSION};}
+function resultSnapshot(){return{outcomeId:state.mode==='RESULT'?state.outcomeId:undefined,playerName:state.playerName,play:state.play,elapsedMs:state.elapsedMs,moveCount:state.moveCount,retired:state.retired,submitStatus:state.submitStatus,countStatus:state.mode==='RESULT'&&!state.outcomeId?'countUnknown':state.countStatus,version:state.play?.clientVersion||CLIENT_VERSION};}
 let resultStored=true;
+function retrySubmission(){
+ // Only an explicit quota retry can rescue a missing result. A newer
+ // result in another tab must not be replaced to retry this score.
+ if(!resultStored){try{if(!localStorage.getItem(RESULT_KEY))persistResult();}catch{}}
+ renderSubmission();void scoreQueue.drain();
+}
 function persistResult(){if(state.mode!=='RESULT')return;resultStored=false;try{const raw=JSON.stringify(resultSnapshot());safeWrite(RESULT_KEY,raw);resultStored=safeRead(RESULT_KEY)===raw;}catch{}}
 async function finishGame(type){
  if(state.finished)return;
  const wasPlaying=state.mode==='PLAYING'&&state.startTime>0;if(wasPlaying)state.elapsedMs=performance.now()-state.startTime;
  stopActiveLoops();const run=state.runId;state.finished=true;state.retired=type==='retire';state.mode='RESULT';state.selectedBottleIndex=null;
+ state.outcomeId=state.play?.id||null;
+ if(!state.outcomeId&&wasPlaying){try{state.outcomeId=crypto.randomUUID()}catch{}}
  state.submitStatus=state.retired?'excluded':!state.playerName?'guest':state.play?'pending':'failed';state.countStatus='countPending';persistResult();buildResult();showScreen('result');playSound(state.retired?'retire':'clear');
  void fetchRanking();const snapshot=resultSnapshot();
  // Telemetry retains its existing independent contract and is attempted only once.
- void (wasPlaying ? recordPlayOnlyOnce(state.retired?'retire':'clear',snapshot) : Promise.resolve(false)).then(recorded=>{if(run!==state.runId||state.mode!=='RESULT')return;state.countStatus=recorded?'countRecorded':'countUnknown';persistResult();setText($('countStatus'),state.countStatus);void fetchPlayStats();});
+ void (wasPlaying ? recordPlayOnlyOnce(state.retired?'retire':'clear',snapshot) : Promise.resolve(false)).then(recorded=>{if(run!==state.runId||state.mode!=='RESULT')return;state.countStatus=recorded?'countRecorded':'countUnknown';
+   if(recorded&&snapshot.outcomeId)rememberOutcome(snapshot.outcomeId);
+   void fetchPlayStats();});
  if(!state.retired){launchConfetti();if(state.playerName&&state.play){try{scoreQueue.enqueue(state.play,Math.round(state.elapsedMs),snapshot);void scoreQueue.drain();}catch{state.submitStatus='failed';persistResult();renderSubmission();}}}
 }
 function renderSubmission(){const keys={guest:'guestResult',excluded:'notSubmitted',pending:'scorePending',sending:'rankingSending',submitted:'rankingSent',failed:'rankingSendFailed',rejected:'rankingSendFailed'};setText(el.submitStatus,!resultStored||state.submitStatus==='unsaved'?'resultUnsaved':keys[state.submitStatus]||'rankingSendFailed');$('retrySendBtn').classList.toggle('hidden',resultStored&&(!state.play||!['pending','failed','unsaved'].includes(state.submitStatus)));}
-function buildResult(){setText(el.resultTitle,state.retired?'retire':'clear');setText(el.resultTime,state.retired?'retireTime':'clearTime',{seconds:(state.elapsedMs/1000).toFixed(3)});setText(el.resultMoves,'moves',{count:state.moveCount});renderSubmission();setText($('countStatus'),state.countStatus||'countUnknown');prepareBottleResultShare();}
+function buildResult(){setText(el.resultTitle,state.retired?'retire':'clear');setText(el.resultTime,state.retired?'retireTime':'clearTime',{seconds:(state.elapsedMs/1000).toFixed(3)});setText(el.resultMoves,'moves',{count:state.moveCount});renderSubmission();
+ // record_game_play confirms the outcome only. Neither its ACK nor a restored
+ // outcome is evidence that the independent start journal reached the server.
+ const count=$('countStatus');
+ count.hidden=state.retired&&state.elapsedMs===0;
+ setText(count,'countUnknown');
+ prepareBottleResultShare();}
 function goHomeFromResult(){stopActiveLoops();state.selectedBottleIndex=null;state.mode='HOME';safeWrite(RESULT_KEY,'');showScreen('home');}
 function goHomeFromGame(){
  if(state.mode==='READY'||state.mode==='PLAYING'){if(!confirm(t('confirmHome')))return;if(state.mode==='PLAYING'){const snapshot=resultSnapshot();void recordPlayOnlyOnce('home',snapshot);}}
@@ -873,13 +889,55 @@ async function recordPlayOnlyOnce(resultType,snapshot){
 const RESULT_KEY='binkarabin:result:v1';let rankingRequestId=0;
 let queueStorage=null;try{queueStorage=localStorage;}catch{}
 const scoreQueue=CommonScoreQueue.createScoreQueue({gameSlug:GAME_SLUG,scoreOrder:'asc',storage:queueStorage,send:payload=>sbRpc('submit_score_once_shared_v1',payload),onChange(item,receipt){
- if(state.mode!=='RESULT'||state.play?.id!==item.id)return;state.submitStatus=item.persisted===false?'unsaved':item.state==='conflict'?'rejected':item.state==='pending'&&state.submitStatus==='sending'?'failed':item.state;persistResult();renderSubmission();if(receipt)void fetchRanking();
+ if(state.mode!=='RESULT'||!sameResultScore(item))return;state.submitStatus=item.persisted===false?'unsaved':item.state==='conflict'?'rejected':item.state==='pending'&&state.submitStatus==='sending'?'failed':item.state;renderSubmission();if(receipt)void fetchRanking();
 }});
 function restoreResult(){
  let saved;try{saved=JSON.parse(safeRead(RESULT_KEY))}catch{return false;}
  if(!saved||typeof saved.playerName!=='string'||Array.from(saved.playerName).length>10||!Number.isFinite(saved.elapsedMs)||saved.elapsedMs<0||!Number.isInteger(saved.moveCount)||saved.moveCount<0||typeof saved.retired!=='boolean')return false;
  if(saved.play!=null&&(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(saved.play.id||'')||saved.play.name!==saved.playerName||typeof saved.play.clientVersion!=='string'))return false;
- Object.assign(state,{playerName:saved.playerName,play:saved.play||null,elapsedMs:saved.elapsedMs,moveCount:saved.moveCount,retired:saved.retired,submitStatus:saved.retired?'excluded':!saved.playerName?'guest':saved.submitStatus,countStatus:saved.countStatus==='countRecorded'?'countRecorded':'countUnknown',finished:true,playRecorded:true,playRecordAccepted:saved.countStatus==='countRecorded',mode:'RESULT'});resultStored=true;buildResult();showScreen('result');void fetchRanking();return true;
+ Object.assign(state,{playerName:saved.playerName,play:saved.play||null,elapsedMs:saved.elapsedMs,moveCount:saved.moveCount,retired:saved.retired,submitStatus:saved.retired?'excluded':!saved.playerName?'guest':saved.submitStatus,countStatus:saved.countStatus==='countRecorded'?'countRecorded':'countUnknown',finished:true,playRecorded:true,playRecordAccepted:saved.countStatus==='countRecorded',mode:'RESULT'});
+ state.outcomeId=saved.outcomeId||null;
+ const marker=outcomeKey(saved);
+ if(marker&&safeRead(marker)==='1'){state.countStatus='countRecorded';state.playRecordAccepted=true;}
+ if(!state.retired&&state.play&&state.playerName){
+   let item;try{item=JSON.parse(safeRead(scoreQueue.prefix+state.play.id));}catch{}
+   if(sameResultScore(item)&&['submitted','rejected','sending','pending'].includes(item.state)){
+     state.submitStatus=item.state==='sending'?'pending':item.state;
+   }else if(state.submitStatus!=='rejected')state.submitStatus='unsaved';
+ }
+ resultStored=true;buildResult();showScreen('result');void fetchRanking();return true;
+}
+// The shared result slot belongs to the last completed game, not the last
+// response. Recover score status from its separate, UUID-addressed queue.
+function sameResultScore(item){
+ const p=item?.payload,play=state.play;
+ return !state.retired&&!!play&&item?.id===play.id&&p?.p_submission_id===play.id&&
+   p.p_game_slug===GAME_SLUG&&p.p_display_name===state.playerName&&
+   p.p_client_version===play.clientVersion&&p.p_score===Math.round(state.elapsedMs);
+}
+// A late outcome ACK never owns the shared result slot. Only the current
+// result needs a local boolean marker; this is not a start or score ACK.
+function outcomeKey(saved){
+ const id=saved?.outcomeId;
+ if(typeof id!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)||
+    (saved.play&&saved.play.id!==id))return null;
+ return RESULT_KEY+':outcome:'+id;
+}
+function pruneOutcomeMarkers(){
+ try{
+   const prefix=RESULT_KEY+':outcome:';
+   const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i));
+   for(const key of keys)if(key?.startsWith(prefix)){
+     const owner=outcomeKey(JSON.parse(localStorage.getItem(RESULT_KEY)||'null'));
+     if(key!==owner)localStorage.removeItem(key);
+   }
+ }catch{}
+}
+function rememberOutcome(id){
+ try{
+   const saved=JSON.parse(localStorage.getItem(RESULT_KEY)),key=outcomeKey(saved);
+   if(key&&saved.outcomeId===id){localStorage.setItem(key,'1');pruneOutcomeMarkers();}
+ }catch{}
 }
 async function fetchRanking(){
  const run=state.runId,request=++rankingRequestId;setText($('rankingReadStatus'),'rankingLoading');$('retryRankingBtn').disabled=true;
