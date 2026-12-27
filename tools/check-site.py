@@ -59,8 +59,11 @@ def main():
     queue=re.search(r'<script id="score-queue">\n([\s\S]*?)</script>',html)
     if not queue or queue[1] != (ROOT/'tools/score-queue.cjs').read_text():
         raise ValueError('Shipped score queue differs from tested source')
-    if '<html' not in html.lower() or '</html>' not in html.lower():
+    html_lower_once = html.lower()
+    if '<html' not in html_lower_once or '</html>' not in html_lower_once:
+        del html_lower_once
         raise ValueError('index.html is not a complete HTML document')
+    del html_lower_once
     page = Page()
     page.feed(html)
     if page.local_assets:

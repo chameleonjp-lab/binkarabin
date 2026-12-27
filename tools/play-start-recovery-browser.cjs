@@ -317,17 +317,90 @@ async function main(){
   const a=await open('offline');
   const tab=await open('offline');
   const held='93f1e99b-1546-4a6f-8870-001123456794';
+  {
+   // Diagnose only the held-ACK case. Do not add another read to the handoff comparison.
+   const install=({prefix,held})=>{
+    const key=prefix+held,storage=window.localStorage,proto=Storage.prototype;
+    const slot='__binkarabinHeldRecoveryTraceV1';
+    if(Object.hasOwn(window,slot))throw Error('held diagnostic trace already installed');
+    const trace={phase:'setup',rows:[],dropped:false};
+    trace.note=(kind,detail={})=>{
+     try{
+      if(trace.rows.length>=256){trace.dropped=true;return;}
+      trace.rows.push({seq:trace.rows.length+1,phase:trace.phase,kind,callCount:window.calls.length,...detail});
+     }catch{trace.dropped=true;}
+    };
+    const methods=['getItem','setItem','removeItem'].map(name=>[name,Object.getOwnPropertyDescriptor(proto,name)]);
+    if(methods.some(([,d])=>typeof d?.value!=='function'||!d.configurable))
+     throw Error('held diagnostic storage methods unavailable');
+    try{
+     for(const [name,descriptor] of methods){
+      const original=descriptor.value;
+      Object.defineProperty(proto,name,{...descriptor,value:function(...args){
+       if(this!==storage||args[0]!==key)return Reflect.apply(original,this,args);
+       let result;
+       try{result=Reflect.apply(original,this,args);}
+       catch(error){try{trace.note(name,{outcome:'threw',errorName:error?.name??'unknown'});}catch{}throw error;}
+       trace.note(name,{outcome:'returned',...(name==='getItem'?{raw:result}:name==='setItem'?{supplied:typeof args[1]==='string'?args[1]:null}:{})});
+       return result;
+      }});
+     }
+     window[slot]=trace;
+    }catch(error){
+     for(const [name,descriptor] of methods)Object.defineProperty(proto,name,descriptor);
+     throw error;
+    }
+   };
+   await a.evaluate(install,{prefix,held});
+   await tab.evaluate(install,{prefix,held});
+  }
   await a.evaluate(held=>{
+   window.__binkarabinHeldRecoveryTraceV1.phase='record-and-flush';
    window.heldId=held;handoff.record(held);
    window.offline=false;void handoff.flush();
   },held);
   await a.waitForFunction(()=>typeof window.finishAck==='function');
   await tab.evaluate(({prefix,held,begin})=>{
+   const trace=window.__binkarabinHeldRecoveryTraceV1;
+   trace.phase='tab-write';
    localStorage.setItem(prefix+held,JSON.stringify({startedAt:begin,legacyAttempted:true}));
+   trace.phase='tab-readback';
+   // Extra read is diagnostic only; the original direct write and ACK order stay unchanged.
+   try{localStorage.getItem(prefix+held);}catch{}
   },{prefix,held,begin});
-  await a.evaluate(async()=>{finishAck(true);await handoff.flush();});
-  const changed=await tab.evaluate(({prefix,held})=>JSON.parse(localStorage.getItem(prefix+held)),{prefix,held});
+  await a.evaluate(async()=>{
+   const trace=window.__binkarabinHeldRecoveryTraceV1;
+   trace.phase='ack-and-flush';trace.note('ack_true_then_flush_intent');
+   finishAck(true);await handoff.flush();
+   trace.note('awaited_flush_return');
+  });
+  const changed=await tab.evaluate(({prefix,held})=>{
+   window.__binkarabinHeldRecoveryTraceV1.phase='tab-final';
+   return JSON.parse(localStorage.getItem(prefix+held));
+  },{prefix,held});
+  try{
   assert.deepEqual(changed,{startedAt:begin,legacyAttempted:true});
+  }catch(error){
+   // Collect only after the original assertion fails. Never replace its error.
+   let timer;
+   try{
+    const collect=held=>{
+     const trace=window.__binkarabinHeldRecoveryTraceV1;
+     return {rows:trace.rows,dropped:trace.dropped,heldCalls:window.calls.flatMap((call,i)=>
+      call.options?.id===held?[{call:i+1,startedAt:call.options.startedAt,
+       legacyOwned:call.options.legacyOwned===true,hasLegacyOwned:Object.hasOwn(call.options,'legacyOwned')}]:[])};
+    };
+    const records=await Promise.race([
+     Promise.allSettled([a.evaluate(collect,held),tab.evaluate(collect,held)]),
+     new Promise(resolve=>{timer=setTimeout(()=>resolve(null),1000);})
+    ]);
+    console.error('held recovery diagnostic',JSON.stringify(records===null?{timeout:true}:
+     {a:records[0].status==='fulfilled'?records[0].value:{unavailable:true},
+      tab:records[1].status==='fulfilled'?records[1].value:{unavailable:true}}));
+   }catch{}
+   finally{if(timer!==undefined)clearTimeout(timer);}
+   throw error;
+  }
   await a.close();await tab.close();
   for(const side of ['local','backup']){
    const id=side==='local'?'f7be0377-8ef0-4ef0-af00-cd5556cfce72':'7d06d34f-6efc-401e-83e2-453a8efc72f1';
